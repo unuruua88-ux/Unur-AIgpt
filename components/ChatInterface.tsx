@@ -26,7 +26,7 @@ export default function ChatInterface({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  const handleSendMessage = async (content: string) => {
+  const handleSendMessage = (content: string) => {
     if (!content.trim() || isLoading) return
 
     const userMessage: Message = {
@@ -36,6 +36,13 @@ export default function ChatInterface({
     }
 
     const newMessages = [...messages, userMessage]
+    // Хариу ирэхээс өмнө refresh хийсэн ч асуулт үлдэхийн тулд шууд хадгална
+    onUpdate(newMessages)
+    requestReply(newMessages)
+  }
+
+  // Сүүлийн асуултад хариу авах (newMessages нь хэрэглэгчийн мессежээр төгсөнө)
+  const requestReply = async (newMessages: Message[]) => {
     setMessages(newMessages)
     setIsLoading(true)
 
@@ -127,6 +134,9 @@ export default function ChatInterface({
     }
   }
 
+  // Хариу ирэхээс өмнө хуудас хаагдсан бол асуулт хариугүй үлдсэн байна
+  const isUnanswered = !isLoading && messages[messages.length - 1]?.role === 'user'
+
   return (
     <div className="flex-1 flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-4 pb-4">
@@ -181,6 +191,16 @@ export default function ChatInterface({
                     <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
                   </div>
                 </div>
+              </div>
+            )}
+            {isUnanswered && (
+              <div className="p-4 pl-16">
+                <button
+                  onClick={() => requestReply(messages)}
+                  className="rounded-lg border border-gray-600 px-4 py-2 text-sm hover:bg-gray-800 transition-colors"
+                >
+                  Хариу авах
+                </button>
               </div>
             )}
             <div ref={messagesEndRef} />
