@@ -39,9 +39,20 @@ function loadConversations(): Conversation[] {
 export default function Home() {
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null)
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  // Утсан дээр sidebar хаалттай, компьютер дээр нээлттэй эхэлнэ
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true)
   // Түүхийг уншиж дуустал хоосон жагсаалтаар дарж бичихээс сэргийлнэ
   const [loaded, setLoaded] = useState(false)
+
+  const toggleSidebar = () => {
+    // Tailwind-ийн md хэмжээтэй ижил
+    if (window.matchMedia('(min-width: 768px)').matches) {
+      setDesktopSidebarOpen(open => !open)
+    } else {
+      setMobileSidebarOpen(open => !open)
+    }
+  }
 
   const createNewConversation = () => {
     const newConv: Conversation = {
@@ -137,17 +148,25 @@ export default function Home() {
   }, [])
 
   return (
-    <div className="flex h-screen bg-[#343541] text-white">
+    <div className="flex h-dvh bg-[#343541] text-white">
       <Sidebar
         conversations={conversations}
         currentConversation={currentConversation}
-        onNewChat={createNewConversation}
-        onSelectConversation={selectConversation}
+        onNewChat={() => {
+          createNewConversation()
+          setMobileSidebarOpen(false)
+        }}
+        onSelectConversation={(id) => {
+          selectConversation(id)
+          setMobileSidebarOpen(false)
+        }}
         onDeleteConversation={deleteConversation}
-        isOpen={sidebarOpen}
-        onToggle={() => setSidebarOpen(!sidebarOpen)}
+        mobileOpen={mobileSidebarOpen}
+        desktopOpen={desktopSidebarOpen}
+        onToggle={toggleSidebar}
       />
-      <div className="flex-1 flex flex-col">
+      {/* pt-14: цэсний товчинд зориулсан зай */}
+      <div className={`flex-1 min-w-0 flex flex-col pt-14 ${desktopSidebarOpen ? 'md:pt-0' : ''}`}>
         {currentConversation ? (
           <ChatInterface
             conversation={currentConversation}
