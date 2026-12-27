@@ -21,10 +21,27 @@ export interface Conversation {
   messages: Message[]
 }
 
+const STORAGE_KEY = 'unur-aigpt:conversations'
+const CURRENT_KEY = 'unur-aigpt:current'
+
+// Хадгалсан яриануудыг унших (эвдэрсэн эсвэл хаалттай storage бол хоосон жагсаалт)
+function loadConversations(): Conversation[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
+    return Array.isArray(saved)
+      ? saved.filter(c => c && typeof c.id === 'string' && Array.isArray(c.messages))
+      : []
+  } catch {
+    return []
+  }
+}
+
 export default function Home() {
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  // Түүхийг уншиж дуустал хоосон жагсаалтаар дарж бичихээс сэргийлнэ
+  const [loaded, setLoaded] = useState(false)
 
   const createNewConversation = () => {
     const newConv: Conversation = {
@@ -67,10 +84,56 @@ export default function Home() {
     }
   }
 
+  // Нээгдэхэд хадгалсан түүхийг сэргээх
   useEffect(() => {
-    if (conversations.length === 0) {
+    const saved = loadConversations()
+    let currentId: string | null = null
+    try {
+      currentId = sessionStorage.getItem(CURRENT_KEY)
+    } catch {}
+
+    setConversations(saved)
+    // Refresh хийхэд нээлттэй байсан яриа, шинэ tab-д хамгийн сүүлийн яриа нээгдэнэ
+    const current = currentId ? saved.find(c => c.id === currentId) : saved[0]
+    if (current) {
+      setCurrentConversation(current)
+    } else {
       createNewConversation()
     }
+    setLoaded(true)
+  }, [])
+
+  // Өөрчлөлт бүрийг хадгалах (хоосон яриаг хадгалахгүй)
+  useEffect(() => {
+    if (!loaded) return
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(conversations.filter(c => c.messages.length > 0))
+      )
+    } catch (error) {
+      console.error('Could not save conversations:', error)
+    }
+  }, [conversations, loaded])
+
+  useEffect(() => {
+    if (!loaded) return
+    try {
+      sessionStorage.setItem(CURRENT_KEY, currentConversation?.id ?? '')
+    } catch {}
+  }, [currentConversation, loaded])
+
+  // Өөр tab-д хийсэн өөрчлөлтийг авах, эс бөгөөс энэ tab түүнийг дарж бичнэ
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY) return
+      setConversations(prev => [
+        ...prev.filter(c => c.messages.length === 0),
+        ...loadConversations()
+      ])
+    }
+    window.addEventListener('storage', handleStorage)
+    return () => window.removeEventListener('storage', handleStorage)
   }, [])
 
   return (
