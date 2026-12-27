@@ -1,10 +1,10 @@
-# Gemini-gpt Клон
+# Unur-AIgpt Клон
 
-Next.js, React, TypeScript болон Google Gemini AI ашиглан хийсэн бүрэн ажиллагаатай Gemini-gpt клон.
+Next.js, React, TypeScript болон Google Gemini AI ашиглан хийсэн бүрэн ажиллагаатай Unur-AIgpt клон.
 
 ## Онцлогууд
 
-- 🎨 Gemini-gpt-тэй яг ижил UI дизайн
+- 🎨 Unur-AIgpt-тэй яг ижил UI дизайн
 - 💬 Бодит цаг хугацаанд урсгалт хариулт
 - 📚 Харилцан ярианы түүх удирдах
 - 🎯 Олон харилцан яриа дэмждэг
