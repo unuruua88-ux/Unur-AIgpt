@@ -5,6 +5,14 @@ import { Conversation, Message } from '@/app/page'
 import MessageBubble from './MessageBubble'
 import InputArea from './InputArea'
 
+// Нүүр хуудасны картууд. Дарахад prompt нь асуулт болж илгээгдэнэ
+const EXAMPLES = [
+  { icon: '💡', title: 'Тайлбарлуулах', prompt: 'Квант компьютер гэж юу болохыг энгийнээр тайлбарлаж өгөөч' },
+  { icon: '🍲', title: 'Хоолны жор', prompt: 'Гэртээ амархан хийх цуйвангийн жор хэлж өгөөч' },
+  { icon: '✍️', title: 'Бичүүлэх', prompt: 'Найздаа илгээх төрсөн өдрийн хөгжилтэй мэндчилгээ бичиж өгөөч' },
+  { icon: '✈️', title: 'Аялал төлөвлөх', prompt: 'Хөвсгөл нуур руу 3 өдөр аялах төлөвлөгөө гаргаж өгөөч' },
+]
+
 interface ChatInterfaceProps {
   conversation: Conversation
   // Ирж байгаа хариу. Хүлээж байгаа хариу байхгүй бол undefined
@@ -41,34 +49,20 @@ export default function ChatInterface({
     <div className="flex-1 flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-4 pb-4">
         {messages.length === 0 ? (
-          <div className="flex items-center justify-center h-full">
+          <div className="flex items-center justify-center min-h-full py-4">
             <div className="text-center max-w-2xl">
               <h1 className="text-4xl font-bold mb-4">Unur-AIgpt</h1>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
-                <div className="p-4 border border-gray-700 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer">
-                  <div className="font-semibold mb-2">💡 Examples</div>
-                  <div className="text-sm text-gray-400">
-                    "Explain quantum computing in simple terms"
-                  </div>
-                </div>
-                <div className="p-4 border border-gray-700 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer">
-                  <div className="font-semibold mb-2">🎯 Capabilities</div>
-                  <div className="text-sm text-gray-400">
-                    Remembers what user said earlier in the conversation
-                  </div>
-                </div>
-                <div className="p-4 border border-gray-700 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer">
-                  <div className="font-semibold mb-2">⚡ Limitations</div>
-                  <div className="text-sm text-gray-400">
-                    May occasionally generate incorrect information
-                  </div>
-                </div>
-                <div className="p-4 border border-gray-700 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer">
-                  <div className="font-semibold mb-2">🔧 Updates</div>
-                  <div className="text-sm text-gray-400">
-                    Trained on data up to April 2024
-                  </div>
-                </div>
+                {EXAMPLES.map(({ icon, title, prompt }) => (
+                  <button
+                    key={title}
+                    onClick={() => handleSendMessage(prompt)}
+                    className="p-4 border border-gray-700 rounded-lg hover:bg-gray-800 transition-colors"
+                  >
+                    <div className="font-semibold mb-2">{icon} {title}</div>
+                    <div className="text-sm text-gray-400">{prompt}</div>
+                  </button>
+                ))}
               </div>
             </div>
           </div>

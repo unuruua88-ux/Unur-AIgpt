@@ -81,15 +81,6 @@ export default function Sidebar({
             </div>
           ))}
         </div>
-
-        <div className="p-3 border-t border-gray-700">
-          <button className="w-full p-3 rounded-lg hover:bg-gray-800 transition-colors flex items-center gap-2 text-sm">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M8 1a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2H9v4a1 1 0 1 1-2 0V8H3a1 1 0 0 1 0-2h4V2a1 1 0 0 1 1-1Z" fill="currentColor"/>
-            </svg>
-            <span>Upgrade to Plus</span>
-          </button>
-        </div>
       </div>
       <button
         onClick={onToggle}
