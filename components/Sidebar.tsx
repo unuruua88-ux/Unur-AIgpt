@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Conversation } from '@/app/page'
+import DeleteDialog from './DeleteDialog'
 
 interface SidebarProps {
   conversations: Conversation[]
@@ -24,7 +25,7 @@ export default function Sidebar({
   desktopOpen,
   onToggle
 }: SidebarProps) {
-  const [hoveredId, setHoveredId] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<Conversation | null>(null)
 
   return (
     <>
@@ -49,8 +50,6 @@ export default function Sidebar({
             <div
               key={conv.id}
               className="group relative px-3 py-2 rounded-lg mb-1 cursor-pointer hover:bg-[#343541] transition-colors"
-              onMouseEnter={() => setHoveredId(conv.id)}
-              onMouseLeave={() => setHoveredId(null)}
               onClick={() => onSelectConversation(conv.id)}
             >
               <div className="flex items-center gap-3">
@@ -64,12 +63,10 @@ export default function Sidebar({
                   aria-label="Delete chat"
                   onClick={(e) => {
                     e.stopPropagation()
-                    if (window.confirm(`Delete "${conv.title}"? This cannot be undone.`)) {
-                      onDeleteConversation(conv.id)
-                    }
+                    setDeleting(conv)
                   }}
                   // Хулганатай үед зөвхөн hover дээр, мэдрэгчтэй дэлгэцэнд үргэлж харагдана
-                  className={`p-2 -my-2 -mr-2 text-gray-400 hover:text-white ${hoveredId === conv.id ? '' : '[@media(hover:hover)]:hidden'}`}
+                  className="p-2 -my-2 -mr-2 text-gray-400 hover:text-white [@media(hover:hover)]:hidden group-hover:!block"
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M6.5 1h3a2 2 0 0 1 2 2v1h3a.5.5 0 0 1 0 1h-1v9a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V5h-1a.5.5 0 0 1 0-1h3V3a2 2 0 0 1 2-2ZM4 5v9a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V5H4Zm3-3v1h2V2a1 1 0 0 0-1-1h-1a1 1 0 0 0-1 1Zm1 3a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0v-6A.5.5 0 0 1 8 5Zm3 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0v-6A.5.5 0 0 1 11 5Z" fill="currentColor"/>
@@ -98,6 +95,16 @@ export default function Sidebar({
           <path d="M2 2h12M2 8h12M2 14h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
         </svg>
       </button>
+      {deleting && (
+        <DeleteDialog
+          title={deleting.title}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            onDeleteConversation(deleting.id)
+            setDeleting(null)
+          }}
+        />
+      )}
     </>
   )
 }
