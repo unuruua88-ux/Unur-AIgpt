@@ -64,7 +64,9 @@ export default function Sidebar({
                   aria-label="Delete chat"
                   onClick={(e) => {
                     e.stopPropagation()
-                    onDeleteConversation(conv.id)
+                    if (window.confirm(`Delete "${conv.title}"? This cannot be undone.`)) {
+                      onDeleteConversation(conv.id)
+                    }
                   }}
                   // Хулганатай үед зөвхөн hover дээр, мэдрэгчтэй дэлгэцэнд үргэлж харагдана
                   className={`p-2 -my-2 -mr-2 text-gray-400 hover:text-white ${hoveredId === conv.id ? '' : '[@media(hover:hover)]:hidden'}`}
