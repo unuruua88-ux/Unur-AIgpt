@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import Sidebar from '@/components/Sidebar'
 import ChatInterface from '@/components/ChatInterface'
+import { sortByActivity } from '@/lib/conversations'
 
 export interface Message {
   id: string
@@ -29,7 +30,7 @@ function loadConversations(): Conversation[] {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
     return Array.isArray(saved)
-      ? saved.filter(c => c && typeof c.id === 'string' && Array.isArray(c.messages))
+      ? sortByActivity(saved.filter(c => c && typeof c.id === 'string' && Array.isArray(c.messages)))
       : []
   } catch {
     return []
