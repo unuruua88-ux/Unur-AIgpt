@@ -1,137 +1,37 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useRef, useEffect } from 'react'
 import { Conversation, Message } from '@/app/page'
 import MessageBubble from './MessageBubble'
 import InputArea from './InputArea'
 
 interface ChatInterfaceProps {
   conversation: Conversation
-  onUpdate: (messages: Message[]) => void
+  // Ирж байгаа хариу. Хүлээж байгаа хариу байхгүй бол undefined
+  pendingReply?: Message
+  onSend: (content: string) => void
+  onRequestReply: () => void
 }
 
 export default function ChatInterface({
   conversation,
-  onUpdate
+  pendingReply,
+  onSend,
+  onRequestReply
 }: ChatInterfaceProps) {
-  const [messages, setMessages] = useState<Message[]>(conversation.messages)
-  const [isLoading, setIsLoading] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    setMessages(conversation.messages)
-  }, [conversation])
+  const isLoading = pendingReply !== undefined
+  const messages = pendingReply?.content
+    ? [...conversation.messages, pendingReply]
+    : conversation.messages
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+  }, [conversation.messages, pendingReply])
 
   const handleSendMessage = (content: string) => {
     if (!content.trim() || isLoading) return
-
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: content.trim()
-    }
-
-    const newMessages = [...messages, userMessage]
-    // Хариу ирэхээс өмнө refresh хийсэн ч асуулт үлдэхийн тулд шууд хадгална
-    onUpdate(newMessages)
-    requestReply(newMessages)
-  }
-
-  // Сүүлийн асуултад хариу авах (newMessages нь хэрэглэгчийн мессежээр төгсөнө)
-  const requestReply = async (newMessages: Message[]) => {
-    setMessages(newMessages)
-    setIsLoading(true)
-
-    try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messages: newMessages.map(m => ({
-            role: m.role,
-            content: m.content
-          }))
-        }),
-      })
-
-      // Серверийн алдааг (жишээ нь буруу API key) хоосон хариу болгохгүй
-      if (!response.ok) {
-        throw new Error(`API error: ${response.status}`)
-      }
-
-      if (!response.body) {
-        throw new Error('No response body')
-      }
-
-      const reader = response.body.getReader()
-      const decoder = new TextDecoder()
-      let assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: '',
-        tokenUsage: undefined
-      }
-
-      // Дутуу ирсэн мөрийг дараагийн хэсэгтэй нийлүүлэх buffer
-      let buffer = ''
-      let done = false
-      while (!done) {
-        const { value, done: doneReading } = await reader.read()
-        done = doneReading
-        
-        if (value) {
-          // stream: true - кирилл үсэг хоёр хэсэгт хуваагдвал эвдрэхээс сэргийлнэ
-          buffer += decoder.decode(value, { stream: true })
-          const lines = buffer.split('\n')
-          buffer = lines.pop() || ''
-          
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              const data = line.slice(6)
-              if (data === '[DONE]') {
-                done = true
-                break
-              }
-              try {
-                const parsed = JSON.parse(data)
-                if (parsed.choices?.[0]?.delta?.content) {
-                  assistantMessage.content += parsed.choices[0].delta.content
-                  setMessages([...newMessages, assistantMessage])
-                }
-                // Token usage мэдээллийг авах
-                if (parsed.tokenUsage) {
-                  assistantMessage.tokenUsage = parsed.tokenUsage
-                }
-              } catch (e) {
-                // Ignore parse errors
-              }
-            }
-          }
-        }
-      }
-
-      const finalMessages = [...newMessages, assistantMessage]
-      setMessages(finalMessages)
-      onUpdate(finalMessages)
-    } catch (error) {
-      console.error('Error:', error)
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: 'Sorry, I encountered an error. Please try again.'
-      }
-      const finalMessages = [...newMessages, errorMessage]
-      setMessages(finalMessages)
-      onUpdate(finalMessages)
-    } finally {
-      setIsLoading(false)
-    }
+    onSend(content.trim())
   }
 
   // Хариу ирэхээс өмнө хуудас хаагдсан бол асуулт хариугүй үлдсэн байна
@@ -196,7 +96,7 @@ export default function ChatInterface({
             {isUnanswered && (
               <div className="p-4 pl-16">
                 <button
-                  onClick={() => requestReply(messages)}
+                  onClick={onRequestReply}
                   className="rounded-lg border border-gray-600 px-4 py-2 text-sm hover:bg-gray-800 transition-colors"
                 >
                   Хариу авах

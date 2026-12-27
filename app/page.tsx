@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import Sidebar from '@/components/Sidebar'
 import ChatInterface from '@/components/ChatInterface'
+import { streamReply } from '@/lib/chat'
 import { sortByActivity } from '@/lib/conversations'
 
 export interface Message {
@@ -39,7 +40,10 @@ function loadConversations(): Conversation[] {
 
 export default function Home() {
   const [conversations, setConversations] = useState<Conversation[]>([])
-  const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null)
+  const [currentId, setCurrentId] = useState<string | null>(null)
+  // Яриа бүрийн ирж байгаа хариу. Яриа солиход холилдохгүйн тулд id-аар нь тусад нь хадгална
+  const [pendingReplies, setPendingReplies] = useState<Record<string, Message>>({})
+  const currentConversation = conversations.find(c => c.id === currentId) ?? null
   // Утсан дээр sidebar хаалттай, компьютер дээр нээлттэй эхэлнэ
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true)
@@ -61,54 +65,69 @@ export default function Home() {
       title: 'New Chat',
       messages: []
     }
-    setCurrentConversation(newConv)
+    setCurrentId(newConv.id)
     setConversations(prev => [newConv, ...prev])
   }
 
-  const selectConversation = (id: string) => {
-    const conv = conversations.find(c => c.id === id)
-    if (conv) {
-      setCurrentConversation(conv)
-    }
+  const addMessage = (id: string, message: Message) => {
+    setConversations(prev =>
+      prev.map(c => {
+        if (c.id !== id) return c
+        const messages = [...c.messages, message]
+        return { ...c, messages, title: messages[0].content.slice(0, 50) || 'New Chat' }
+      })
+    )
   }
 
-  const updateConversation = (messages: Message[]) => {
-    if (!currentConversation) return
-    
-    const updated: Conversation = {
-      ...currentConversation,
-      messages,
-      title: messages.length > 0 && messages[0].content 
-        ? messages[0].content.slice(0, 50) 
-        : 'New Chat'
+  // Сүүлийн асуултад хариу авах (messages нь хэрэглэгчийн мессежээр төгсөнө)
+  const requestReply = async (id: string, messages: Message[]) => {
+    const setPending = (reply: Message) =>
+      setPendingReplies(prev => ({ ...prev, [id]: reply }))
+
+    setPending({ id: 'pending', role: 'assistant', content: '' })
+    let reply: Message
+    try {
+      reply = await streamReply(messages, setPending)
+    } catch (error) {
+      console.error('Error:', error)
+      reply = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: 'Sorry, I encountered an error. Please try again.'
+      }
     }
-    
-    setCurrentConversation(updated)
-    setConversations(prev => 
-      prev.map(c => c.id === updated.id ? updated : c)
-    )
+    addMessage(id, reply)
+    setPendingReplies(({ [id]: _finished, ...rest }) => rest)
+  }
+
+  const sendMessage = (conversation: Conversation, content: string) => {
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content
+    }
+    // Хариу ирэхээс өмнө refresh хийсэн ч асуулт үлдэхийн тулд шууд хадгална
+    addMessage(conversation.id, userMessage)
+    requestReply(conversation.id, [...conversation.messages, userMessage])
   }
 
   const deleteConversation = (id: string) => {
     setConversations(prev => prev.filter(c => c.id !== id))
-    if (currentConversation?.id === id) {
-      setCurrentConversation(null)
-    }
   }
 
   // Нээгдэхэд хадгалсан түүхийг сэргээх
   useEffect(() => {
     const saved = loadConversations()
-    let currentId: string | null = null
+    let savedId: string | null = null
     try {
-      currentId = sessionStorage.getItem(CURRENT_KEY)
+      savedId = sessionStorage.getItem(CURRENT_KEY)
     } catch {}
 
     setConversations(saved)
     // Refresh хийхэд нээлттэй байсан яриа, шинэ tab-д хамгийн сүүлийн яриа нээгдэнэ
-    const current = currentId ? saved.find(c => c.id === currentId) : saved[0]
+    const current = savedId ? saved.find(c => c.id === savedId) : saved[0]
     if (current) {
-      setCurrentConversation(current)
+      setCurrentId(current.id)
     } else {
       createNewConversation()
     }
@@ -133,7 +152,7 @@ export default function Home() {
     try {
       sessionStorage.setItem(CURRENT_KEY, currentConversation?.id ?? '')
     } catch {}
-  }, [currentConversation, loaded])
+  }, [currentConversation?.id, loaded])
 
   // Өөр tab-д хийсэн өөрчлөлтийг авах, эс бөгөөс энэ tab түүнийг дарж бичнэ
   useEffect(() => {
@@ -158,7 +177,7 @@ export default function Home() {
           setMobileSidebarOpen(false)
         }}
         onSelectConversation={(id) => {
-          selectConversation(id)
+          setCurrentId(id)
           setMobileSidebarOpen(false)
         }}
         onDeleteConversation={deleteConversation}
@@ -171,7 +190,9 @@ export default function Home() {
         {currentConversation ? (
           <ChatInterface
             conversation={currentConversation}
-            onUpdate={updateConversation}
+            pendingReply={pendingReplies[currentConversation.id]}
+            onSend={(content) => sendMessage(currentConversation, content)}
+            onRequestReply={() => requestReply(currentConversation.id, currentConversation.messages)}
           />
         ) : (
           <div className="flex-1 flex items-center justify-center">
