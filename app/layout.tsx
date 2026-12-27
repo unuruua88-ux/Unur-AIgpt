@@ -4,7 +4,7 @@ import ScreenProtection from '@/components/ScreenProtection'
 import RecordingDetector from '@/components/RecordingDetector'
 
 export const metadata: Metadata = {
-  title: 'Unur-AIgpt Clone',
+  title: 'Unur-AIgpt',
   description: 'Unur-AIgpt Clone with OpenAI API',
 }
 
