@@ -60,7 +60,7 @@ npm run dev
 - **Next.js 14** - App Router бүхий React фреймворк
 - **TypeScript** - Төрөл хамгаалалт
 - **Tailwind CSS** - Стайл
-- **Google Gemini AI** - gemini-2.0-flash-lite загвар (чат дөхөмжлөлт)
+- **Google Gemini AI** - gemini-3.5-flash-lite загвар (чат дөхөмжлөлт)
 - **React Markdown** - Markdown рендэр
 
 ## Хэрэглээ

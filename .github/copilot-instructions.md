@@ -8,7 +8,7 @@ This is a Next.js 14 (App Router) Gemini-gpt clone that uses Google Gemini AI in
 
 ### AI Provider Setup
 
-- **Using Google Gemini AI** (not OpenAI): The project uses `@google/generative-ai` SDK with `gemini-2.0-flash-lite` model
+- **Using Google Gemini AI** (not OpenAI): The project uses `@google/generative-ai` SDK with `gemini-3.5-flash-lite` model
 - Environment variable: `GEMINI_API_KEY` (not `OPENAI_API_KEY`)
 - API route location: `app/api/chat/route.ts`
 - System instruction in route.ts: Forces HTML-only responses (see line 40)

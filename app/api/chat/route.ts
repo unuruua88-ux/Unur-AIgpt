@@ -41,9 +41,9 @@ export async function POST(req: NextRequest) {
 
     // Gemini stream үүсгэж байгаа тухай консолд хэвлэх
     console.log('🚀 Creating Gemini stream...')
-    // Gemini загварыг авах (gemini-2.0-flash-lite загвар ашиглах)
+    // Gemini загварыг авах (gemini-3.5-flash-lite загвар ашиглах)
     const model = genAI.getGenerativeModel({ 
-      model: 'gemini-2.0-flash-lite',
+      model: 'gemini-3.5-flash-lite',
       // Системийн зааврыг тохируулах - зөвхөн монголоор хариулах
       systemInstruction: 'U are navite mongol speaker. Only answer in mongolian language in funny way',
     })

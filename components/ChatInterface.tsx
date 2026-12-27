@@ -53,6 +53,11 @@ export default function ChatInterface({
         }),
       })
 
+      // Серверийн алдааг (жишээ нь буруу API key) хоосон хариу болгохгүй
+      if (!response.ok) {
+        throw new Error(`API error: ${response.status}`)
+      }
+
       if (!response.body) {
         throw new Error('No response body')
       }
@@ -66,14 +71,18 @@ export default function ChatInterface({
         tokenUsage: undefined
       }
 
+      // Дутуу ирсэн мөрийг дараагийн хэсэгтэй нийлүүлэх buffer
+      let buffer = ''
       let done = false
       while (!done) {
         const { value, done: doneReading } = await reader.read()
         done = doneReading
         
         if (value) {
-          const chunk = decoder.decode(value)
-          const lines = chunk.split('\n').filter(line => line.trim() !== '')
+          // stream: true - кирилл үсэг хоёр хэсэгт хуваагдвал эвдрэхээс сэргийлнэ
+          buffer += decoder.decode(value, { stream: true })
+          const lines = buffer.split('\n')
+          buffer = lines.pop() || ''
           
           for (const line of lines) {
             if (line.startsWith('data: ')) {

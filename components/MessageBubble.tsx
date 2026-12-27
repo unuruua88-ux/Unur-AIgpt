@@ -29,13 +29,13 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
         <ReactMarkdown
           components={{
             p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-            code: ({ inline, children }) => 
-              inline ? (
-                <code className="bg-gray-700 px-1 py-0.5 rounded text-sm">{children}</code>
-              ) : (
-                <code className="block bg-gray-800 p-4 rounded-lg overflow-x-auto">{children}</code>
-              ),
-            pre: ({ children }) => <pre className="mb-2">{children}</pre>,
+            // react-markdown v9-д `inline` prop байхгүй тул блок кодыг <pre> дээр загварчилна
+            code: ({ children }) => (
+              <code className="bg-gray-700 px-1 py-0.5 rounded text-sm">{children}</code>
+            ),
+            pre: ({ children }) => (
+              <pre className="mb-2 bg-gray-800 p-4 rounded-lg overflow-x-auto [&>code]:bg-transparent [&>code]:p-0">{children}</pre>
+            ),
             ul: ({ children }) => <ul className="list-disc list-inside mb-2">{children}</ul>,
             ol: ({ children }) => <ol className="list-decimal list-inside mb-2">{children}</ol>,
             li: ({ children }) => <li className="mb-1">{children}</li>,
